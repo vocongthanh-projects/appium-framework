@@ -9,7 +9,9 @@ import vn.ots.qc.mobile.config.FrameworkConfig;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.time.Instant;
+import java.util.Locale;
 
 public final class MobileEvidenceCollector {
     private static final Logger LOG = LoggerFactory.getLogger(MobileEvidenceCollector.class);
@@ -20,7 +22,7 @@ public final class MobileEvidenceCollector {
 
     public MobileEvidence capture(AppiumDriver driver, String testName) {
         Path directory = Path.of(config.required("evidence.directory")).toAbsolutePath().normalize();
-        String safe = safe(testName) + "-" + Instant.now().toEpochMilli();
+        String safe = sanitizeFileName(testName) + "-" + Instant.now().toEpochMilli();
         Path screenshot = directory.resolve(safe + ".png");
         Path source = directory.resolve(safe + ".xml");
         try {
@@ -40,8 +42,18 @@ public final class MobileEvidenceCollector {
         return new MobileEvidence(screenshot, source);
     }
 
-    private String safe(String value) {
-        String safe = value == null ? "unnamed-test" : value.toLowerCase().replaceAll("[^a-z0-9._-]+", "-");
-        return safe.replaceAll("(^-+|-+$)", "");
+    static String sanitizeFileName(String value) {
+        if (value == null) {
+            return "unnamed-test";
+        }
+        String transliterated = Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replace('\u0111', 'd')
+                .replace('\u0110', 'd')
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("\\.+", ".")
+                .replaceAll("[^a-z0-9._-]+", "-")
+                .replaceAll("(^[.-]+|[.-]+$)", "");
+        return transliterated.isBlank() ? "unnamed-test" : transliterated;
     }
 }

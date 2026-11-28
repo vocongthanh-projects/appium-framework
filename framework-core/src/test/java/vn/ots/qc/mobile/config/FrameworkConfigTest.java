@@ -2,6 +2,7 @@ package vn.ots.qc.mobile.config;
 
 import org.testng.annotations.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -62,5 +63,21 @@ public final class FrameworkConfigTest {
         FrameworkConfig config = FrameworkConfig.load(system, Map.of());
 
         expectThrows(ConfigurationException.class, config::platform);
+    }
+
+    @Test
+    public void loadsUtf8VietnameseValuesFromExternalPropertiesFile() throws Exception {
+        Path override = Files.createTempFile("mobile-utf8-config-", ".properties");
+        try {
+            Files.writeString(override, "device.displayLabel=Thiết bị kiểm thử tiếng Việt\n", StandardCharsets.UTF_8);
+            Properties system = new Properties();
+            system.setProperty("config.file", override.toString());
+
+            FrameworkConfig config = FrameworkConfig.load(system, Map.of());
+
+            assertEquals(config.required("device.displayLabel"), "Thiết bị kiểm thử tiếng Việt");
+        } finally {
+            Files.deleteIfExists(override);
+        }
     }
 }

@@ -4,7 +4,7 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 import vn.ots.qc.mobile.testng.BaseMobileTest;
 
-/** Starts the configured application session; requires a running Appium server and available device. */
+/** Khởi tạo phiên chạy thử nghiệm cho app đã cấu hình; yêu cầu Appium Server và thiết bị/máy ảo sẵn sàng. */
 public final class MobileSmokeTest extends BaseMobileTest {
     @Test(groups = "smoke")
     public void startsAnApplicationSession() {

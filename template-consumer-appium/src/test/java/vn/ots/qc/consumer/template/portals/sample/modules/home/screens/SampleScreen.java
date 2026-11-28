@@ -6,7 +6,7 @@ import vn.ots.qc.mobile.config.FrameworkConfig;
 import vn.ots.qc.mobile.locator.LocatorSet;
 import vn.ots.qc.mobile.screen.BaseScreen;
 
-/** Example consumer screen. Replace the sample accessibility IDs with app-owned identifiers. */
+/** Screen Object mẫu của consumer; thay thế accessibility ID mẫu bằng định danh thật của app. */
 public final class SampleScreen extends BaseScreen {
     private static final LocatorSet TITLE = LocatorSet.same(AppiumBy.accessibilityId("sample.screen.title"));
 

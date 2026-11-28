@@ -2,6 +2,7 @@ package vn.ots.qc.mobile.evidence;
 
 import org.testng.annotations.Test;
 
+import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
@@ -19,5 +20,10 @@ public final class PageSourceRedactorTest {
         String source = "<!DOCTYPE root [<!ENTITY xxe SYSTEM 'file:///etc/passwd'>]><root password=secret/>";
         String redacted = new PageSourceRedactor().redact(source);
         assertFalse(redacted.contains("password=secret"));
+    }
+
+    @Test public void transliteratesVietnameseScenarioNamesIntoSafeArtifactFiles() {
+        assertEquals(MobileEvidenceCollector.sanitizeFileName("Đăng nhập / thiết bị #1"), "dang-nhap-thiet-bi-1");
+        assertEquals(MobileEvidenceCollector.sanitizeFileName("???"), "unnamed-test");
     }
 }

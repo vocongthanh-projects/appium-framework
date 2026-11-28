@@ -2,7 +2,9 @@ package vn.ots.qc.mobile.config;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -48,13 +50,13 @@ public final class FrameworkConfig {
             if (defaults == null) {
                 throw new ConfigurationException("Classpath resource not found: " + DEFAULT_CONFIG);
             }
-            merged.load(defaults);
+            merged.load(new InputStreamReader(defaults, StandardCharsets.UTF_8));
         } catch (IOException exception) {
             throw new ConfigurationException("Cannot load " + DEFAULT_CONFIG, exception);
         }
 
         try (InputStream application = FrameworkConfig.class.getResourceAsStream(APPLICATION_CONFIG)) {
-            if (application != null) merged.load(application);
+            if (application != null) merged.load(new InputStreamReader(application, StandardCharsets.UTF_8));
         } catch (IOException exception) {
             throw new ConfigurationException("Cannot load " + APPLICATION_CONFIG, exception);
         }
@@ -69,7 +71,7 @@ public final class FrameworkConfig {
                 throw new ConfigurationException("Config file does not exist: " + path);
             }
             try (InputStream override = Files.newInputStream(path)) {
-                merged.load(override);
+                merged.load(new InputStreamReader(override, StandardCharsets.UTF_8));
             } catch (IOException exception) {
                 throw new ConfigurationException("Cannot load config file: " + path, exception);
             }
@@ -152,17 +154,41 @@ public final class FrameworkConfig {
     }
 
     public URI serverUri() {
+        String raw = required("appium.server.url");
+        if (isPlaceholder(raw)) {
+            throw new ConfigurationException("appium.server.url still contains an unreplaced placeholder");
+        }
+        final URI uri;
         try {
-            return URI.create(required("appium.server.url"));
+            uri = URI.create(raw);
         } catch (IllegalArgumentException exception) {
             throw new ConfigurationException("Invalid appium.server.url", exception);
         }
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        if (!scheme.equals("http") && !scheme.equals("https")) {
+            throw new ConfigurationException("appium.server.url must use http or https scheme");
+        }
+        if (uri.getHost() == null || uri.getHost().isBlank()) {
+            throw new ConfigurationException("appium.server.url must specify a valid host");
+        }
+        if (uri.getRawUserInfo() != null && !uri.getRawUserInfo().isBlank()) {
+            throw new ConfigurationException("appium.server.url must not embed credentials in URI");
+        }
+        return uri;
     }
 
     public String appId() {
-        return platform() == Platform.ANDROID
-                ? required("android.app.package")
-                : required("ios.app.bundleId");
+        String key = platform() == Platform.ANDROID ? "android.app.package" : "ios.app.bundleId";
+        String id = required(key);
+        if (isPlaceholder(id)) {
+            throw new ConfigurationException("Setting " + key + " still contains an unreplaced placeholder");
+        }
+        return id;
+    }
+
+    private static boolean isPlaceholder(String value) {
+        String lower = value.toLowerCase(Locale.ROOT);
+        return lower.startsWith("replace_me") || lower.contains("replace-me");
     }
 
     public Duration explicitWait() {

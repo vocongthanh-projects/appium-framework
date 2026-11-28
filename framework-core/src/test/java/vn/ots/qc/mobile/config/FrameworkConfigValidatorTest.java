@@ -22,4 +22,15 @@ public final class FrameworkConfigValidatorTest {
                 "session.noReset", "true", "session.fullReset", "true"));
         expectThrows(ConfigurationException.class, () -> FrameworkConfigValidator.validate(config));
     }
+
+    @Test public void rejectsCredentialBearingServerUriOrPlaceholderAppId() {
+        FrameworkConfig withCredentials = FrameworkConfig.load().withOverrides(Map.of(
+                "appium.server.url", "http://admin:secret@127.0.0.1:4723",
+                "android.app.package", "com.example.application"));
+        expectThrows(ConfigurationException.class, () -> FrameworkConfigValidator.validate(withCredentials));
+
+        FrameworkConfig withPlaceholderApp = FrameworkConfig.load().withOverrides(Map.of(
+                "android.app.package", "REPLACE_ME_WITH_ANDROID_APP_PACKAGE"));
+        expectThrows(ConfigurationException.class, () -> FrameworkConfigValidator.validate(withPlaceholderApp));
+    }
 }

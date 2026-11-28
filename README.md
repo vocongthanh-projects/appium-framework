@@ -153,4 +153,10 @@ Consumer template hiện pin Appium `3.8.0`, UiAutomator2 `8.7.0`, XCUITest `12.
 
 Unit test và contract test không kết nối tới thiết bị thật. Test end-to-end của ứng dụng thuộc về repo consumer.
 
-Xem thêm [architecture](docs/ARCHITECTURE.md) và [quality audit](docs/QUALITY_AUDIT.md).
+Xem thêm [architecture](docs/ARCHITECTURE.md), [debugging & operations guide](docs/DEBUGGING_AND_OPERATIONS.md), [real device setup guide](docs/REAL_DEVICE_SETUP_GUIDE.md), [quality audit](docs/QUALITY_AUDIT.md), và [sổ tay quy chuẩn kèm ví dụ Đúng/Sai](docs/CODING_AND_HOOK_EXAMPLES.md).
+
+Sau khi clone repo, bật Git hook một lần duy nhất bằng lệnh:
+
+```bash
+git config core.hooksPath .githooks
+```
