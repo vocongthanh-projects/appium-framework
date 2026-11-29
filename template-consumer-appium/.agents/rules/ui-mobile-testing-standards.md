@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: Standards for Web & Mobile Playwright/Appium automation — assertion integrity, POM/Screen boundaries, session lifecycle, and device safety.
+description: Standards for Web & Mobile Playwright automation — assertion integrity, POM/Screen boundaries, session lifecycle, and device safety.
 ---
 
 # Web & Mobile UI Automation Standards
@@ -24,17 +24,45 @@ description: Standards for Web & Mobile Playwright/Appium automation — asserti
 
 ## 3. Session Lifecycle, Concurrency & Real Device Safety
 - **Authenticate Once, Never in `beforeEach`**:
-  - Do not repeat UI login sequences inside `beforeEach` or embed fragile UI logout click-chains inside generic hooks. Use Playwright `setup` projects + expiring `storageState` (Web) or `session.noReset=true` / `appReset: 'relaunch'` + atomic `DeviceStateStore` (Mobile), reserving clean contexts / `clear-data` for `@guest` and authentication specs.
+  - Do not repeat UI login sequences inside `beforeEach` or embed fragile UI logout click-chains inside generic hooks. Use Playwright `setup` projects + expiring `storageState` (Web) or `appReset: 'relaunch'` + atomic `DeviceStateStore` (Mobile), reserving clean contexts / `clear-data` for `@guest` and authentication specs.
 - **Mobile Hardware Serialization & No `Promise.all` UI Dispatch**:
   - Never send concurrent UI actions (`Promise.all([tap(...), fill(...)])`) to a single mobile device. Keep `workers: 1` unless each worker is isolated on a distinct `deviceId` and forwarding port.
   - Never use fixed `waitForTimeout` / `Thread.sleep`; rely on auto-retrying `expect(locator)` assertions and bounded condition waits.
 - **Real Device Screen Power Management Rule**:
-  - Physical devices plugged into lab hosts 24/7 must wake/unlock before execution and lock/turn off the screen ONCE at suite completion (`device.screen.lockOnFinish=true` / `MOBILE_LOCK_ON_FINISH=true`) — never between individual tests — to prevent battery swelling, thermal throttling, and screen burn-in.
+  - Physical devices plugged into lab hosts 24/7 must wake/unlock before execution (`wakeDeviceScreenSafely`) and lock/turn off the screen ONCE at suite completion via `globalTeardown` (`MOBILE_LOCK_ON_FINISH=true` / `lockScreenOnFinish`) — never between individual tests — to prevent battery swelling, thermal throttling, and screen burn-in.
 - **Mobile Failure Evidence Boundaries**:
-  - Redact sensitive XML/view-tree attributes (`<redacted>`) before persisting failure artifacts. Note that native OS screenshots and screen recordings capture the device framebuffer directly (relying on OS-level `SecureTextField` / `FLAG_SECURE` masking rather than DOM cloning).
+  - Keep Mobilewright's raw `viewTree` set to `'off'` so only `<redacted>` `view-tree-redacted.json` is attached on failure. Note that native OS screenshots and screen recordings capture the device framebuffer directly (relying on OS-level `SecureTextField` / `FLAG_SECURE` masking rather than DOM cloning).
 - **Cross-Platform Vietnamese Text Normalization**:
   - Normalize UI text to Unicode `NFC` and collapse non-breaking spaces (`normalizeUiText` / `readText`) when comparing Vietnamese text across Android (NFC) and iOS/WebKit (often decomposed NFD).
 
 ## 4. API-Assisted Seeding & Language Convention
 - **API-Assisted Test Data**: When UI scenarios require complex mutable preconditions, seed uniquely owned fixtures via consumer API clients, verify initial state, test user-facing behavior through UI, and clean up test-owned records via API in teardown (`finally`/fixtures) — never delete directly in the database or mutate administrator accounts.
 - **Language Convention**: Write all executable code (classes, methods, variables, logical locator names, assertion messages, logs) in **English**; write domain/business explanations and complex technical comments/JSDoc in **Vietnamese**.
+
+## 5. Cross-System & Multi-Application E2E Architecture (Beyond Isolated CRUD)
+- **Think in End-to-End Business Journeys, Not Isolated CRUD**:
+  - Never stop at single-screen CRUD happy paths when a business process spans multiple applications or services. Map the full data/state lifecycle across systems and place cross-portal/cross-system journeys under `workflows/<workflow>/`.
+- **Pattern A — Multi-System Backend Chain (`System A -> System B -> System C` via API)**:
+  - When verifying data routing, state transitions, or synchronization across multiple backend/portal systems (A -> B -> C), execute the entire chain via **API workflow tests** (verifying state machine integrity, idempotency, bounded polling for async/eventual consistency, error propagation, and cleanup).
+- **Pattern B — Hybrid Cross-System UI Verification (`System A [API] -> System B [UI] -> System A [API]`)**:
+  - When a business flow requires checking UI on System B triggered by data from System A (e.g., Web Command/Admin Portal A dispatching an order/alert to Mobile App B, or Mobile App B reporting back to Portal A):
+    1. **Trigger/seed upstream System A via API** (fast, deterministic — never click through brittle UI flows on System A just to prepare data for System B).
+    2. **Verify user-facing behavior and live UI state on System B** (using bounded condition waits, never fixed `sleep`/`waitForTimeout`).
+    3. **Verify reverse/downstream propagation back on System A via API** (confirming zero synchronization drift across systems), and clean up test-owned records via API in teardown.
+- **Missing Upstream Context (Anti-Loop & Ask-Human Rule)**:
+  - When a task AC is brief (e.g. "Handle incident / Reject incident") and does not state where the upstream data comes from: (1) check `flows` (`seedRef`) in `.plane-automation.json` and read that exact file; (2) if unlisted, perform at most **1 bounded search** in `workflows/` and Plane `parent`/`relations`; (3) if still unclear, **STOP IMMEDIATELY and ask the human** (max 3 concise questions: upstream trigger/API, actor roles, reverse-sync check). Never loop-search or fabricate endpoints.
+
+## 6. Testcase Coverage Completeness & Non-Automatable Escalation Protocol
+- **Mandatory 5 Coverage Dimensions** (whenever generating testcases from requirements/Plane):
+  1. **Happy Path**: Core acceptance criteria and primary user journey.
+  2. **Validation & Boundary**: Empty, malformed, max-length, duplicate, and invalid state transition inputs.
+  3. **Authentication & RBAC Negative**: Unauthenticated (`401`), unauthorized (`403`), cross-role, and cross-tenant denial.
+  4. **State Persistence & List ↔ Detail Consistency + Cleanup**: Before–Action–After verification and deterministic teardown.
+  5. **Cross-System Propagation** (when applicable): Multi-system API chain (`A -> B -> C`) or Hybrid (`A [API] <-> B [UI]`).
+- **When a Testcase Cannot Be Automated (Strict Escalation Protocol)**:
+  - **Prohibited**: Never bypass CAPTCHA/anti-bot/security controls, never write dummy passing stubs (`expect(true).toBe(true)`), never weaken assertions, and never silently drop an acceptance criterion.
+  - **Classify the exact blocker**:
+    - `MANUAL_ONLY`: CAPTCHA, hardware biometrics (FaceID/TouchID), physical camera/GPS sensors, real bank/SMS OTP with no test hook, or subjective visual polish.
+    - `NEEDS_TESTABILITY_HOOK`: Missing `data-testid`/`accessibilityId`, missing staging OTP bypass, or missing seed/cleanup API.
+    - `BLOCKED_BY_SPEC`: Ambiguous/contradictory AC or missing API/UI contract.
+  - **Document & Report Transparently**: Record clear manual verification steps + concrete Dev/BA unblock request (if applicable), and always report a split summary to QC: **Automated Cases** vs **Manual / Blocked Cases**.
