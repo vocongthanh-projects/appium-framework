@@ -2,6 +2,7 @@ image: maven:3.9-eclipse-temurin-17
 
 stages:
   - verify
+  - e2e
 
 consumer-java:
   stage: verify
@@ -30,19 +31,55 @@ consumer-java:
       - target/test-classes/
     expire_in: 7 days
 
-appium-runtime:
-  stage: verify
-  image: node:22-bookworm
-  cache:
-    key:
-      files:
-        - package-lock.json
-    paths:
-      - .npm/
-  variables:
-    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+macmini-appium-e2e:
+  stage: e2e
+  tags:
+    - macmini
+  resource_group: mobile-device
+  before_script:
+    - export PATH="/opt/homebrew/bin:$PATH"
+    - mkdir -p "$HOME/.m2"
+    - |
+      cat > "$HOME/.m2/settings.xml" <<EOF
+      <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+        <servers>
+          <server>
+            <id>appium-framework-registry</id>
+            <username>gitlab-ci-token</username>
+            <password>${CI_JOB_TOKEN}</password>
+          </server>
+        </servers>
+      </settings>
+      EOF
   script:
-    - npm ci
-    - npm run appium:drivers
-    - npm audit --audit-level=high
-  allow_failure: true
+    - test -n "$APPIUM_FRAMEWORK_PROJECT_ID"
+    - APPIUM_FRAMEWORK_VERSION="${APPIUM_FRAMEWORK_VERSION:-3.0.1-SNAPSHOT}"
+    - ./mvnw --batch-mode --no-transfer-progress -Dappium.framework.version="$APPIUM_FRAMEWORK_VERSION" -Dappium.framework.repository.url="$CI_API_V4_URL/projects/$APPIUM_FRAMEWORK_PROJECT_ID/packages/maven" clean verify
+  after_script:
+    - export PATH="/opt/homebrew/bin:$PATH"
+    - BRIDGE_DIR="${QA_TRIAGE_BRIDGE_DIR:-/Users/Shared/qa-plane-bridge}"
+    - DATA_DIR="${QA_TRIAGE_DATA_DIR:-/Users/Shared/qa-triage}"
+    - |
+      if [ -f "$BRIDGE_DIR/dist/triage.js" ] && [ -d "target/surefire-reports" ]; then
+        node --input-type=module -e '
+          import { parseJunitXmlReport } from "'"$BRIDGE_DIR"'/dist/parsers/junit-xml.js";
+          import { ingestRunsIntoTriage } from "'"$BRIDGE_DIR"'/dist/triage.js";
+          const run = parseJunitXmlReport("mobile-appium", { type: "mobile", framework: "framework-appium", root: ".", rules: [], verifyCmd: "", runCmd: "", reportFormat: "junit-xml", reportPath: "target/surefire-reports" }, "target/surefire-reports");
+          ingestRunsIntoTriage("'"$DATA_DIR"'/triage-store.json", "'"$DATA_DIR"'/index.html", [run], {
+            branch: process.env.CI_COMMIT_REF_NAME,
+            commitSha: process.env.CI_COMMIT_SHA,
+            pipelineUrl: process.env.CI_PIPELINE_URL
+          });
+        ' || true
+      fi
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web" || $RUN_E2E == "true"'
+    - when: never
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - "target/surefire-reports/TEST-*.xml"
+    paths:
+      - target/surefire-reports/
+    expire_in: 7 days
