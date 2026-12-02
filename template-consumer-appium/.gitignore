@@ -10,3 +10,23 @@ config-local.properties
 .DS_Store
 .idea/
 *.iml
+# anti-scratch-and-secret-guard (block temporary AI folders, debug scripts & session dumps)
+**/tmp/
+**/temp/
+**/scratch/
+**/.scratch/
+**/debug/
+**/dumps/
+**/adhoc/
+**/playground/
+**/downloads/
+**/.auth/
+**/.mobile-state/
+**/*.har
+**/*.token
+**/*.secret
+**/*.dump.*
+**/debug_*
+**/scratch_*
+**/tmp_*
+**/oneoff_*

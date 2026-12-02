@@ -20,7 +20,7 @@ framework-appium/
 
 ## Cài đặt (dự án consumer)
 
-Source pipeline hiện chỉ compile/verify framework và kiểm tra runtime Node; nó không publish Maven artifact. Version source hiện tại là `3.0.1-SNAPSHOT`. Khi một artifact đã được publish vào GitLab Maven Package Registry, consumer cần quyền đọc package, thêm project consumer vào job-token allowlist của framework và cấu hình project ID registry tương ứng trong CI.
+Source pipeline hiện chỉ compile/verify framework và kiểm tra runtime Node; nó không publish Maven artifact. Version source hiện tại là `3.1.0`. Khi một artifact đã được publish vào GitLab Maven Package Registry, consumer cần quyền đọc package, thêm project consumer vào job-token allowlist của framework và cấu hình project ID registry tương ứng trong CI.
 
 Dependency của consumer:
 
@@ -36,7 +36,7 @@ Dependency của consumer:
     <dependency>
         <groupId>vn.ots.qc.mobile</groupId>
         <artifactId>framework-testng</artifactId>
-        <version>3.0.1-SNAPSHOT</version>
+        <version>3.1.0</version>
         <scope>test</scope>
     </dependency>
     <!-- hoặc framework-cucumber-testng cho BDD -->
