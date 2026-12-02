@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>vn.ots.qc.mobile</groupId>
     <artifactId>appium-framework</artifactId>
-    <version>3.1.1</version>
+    <version>3.2.0</version>
     <packaging>pom</packaging>
     <name>Appium Automation Framework</name>
     <modules>

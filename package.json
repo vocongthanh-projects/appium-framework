@@ -1,6 +1,6 @@
 {
   "name": "appium-automation-framework-server",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "private": true,
   "description": "Reproducible local Appium 3 server and mobile drivers",
   "scripts": {

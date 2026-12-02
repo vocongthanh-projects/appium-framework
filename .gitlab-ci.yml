@@ -1,3 +1,6 @@
+include:
+  - local: '/ci/security.gitlab-ci.yml'
+
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -61,20 +64,12 @@ node-package-check:
   script:
     - npm ci
 
-dependency-audit:
-  stage: validate
-  image: node:22-bookworm
-  timeout: 10m
-  interruptible: true
-  script:
-    - npm audit --audit-level=high
-  allow_failure: true
-
 maven-publish:
   stage: publish
   image: eclipse-temurin:17-jdk
   timeout: 15m
   needs:
+    - secret-scan
     - source-hygiene
     - java-compile
   variables:

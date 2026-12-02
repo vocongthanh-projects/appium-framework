@@ -1,6 +1,12 @@
+include:
+  - project: 'qc-quality-control/framework-appium'
+    ref: 'v3.2.0'
+    file: '/ci/security.gitlab-ci.yml'
+
 image: maven:3.9-eclipse-temurin-17
 
 stages:
+  - validate
   - verify
   - e2e
 
@@ -22,7 +28,7 @@ consumer-java:
       EOF
   script:
     - test -n "$APPIUM_FRAMEWORK_PROJECT_ID"
-    - APPIUM_FRAMEWORK_VERSION="${APPIUM_FRAMEWORK_VERSION:-3.0.1-SNAPSHOT}"
+    - APPIUM_FRAMEWORK_VERSION="${APPIUM_FRAMEWORK_VERSION:-3.2.0}"
     - ./mvnw --batch-mode --no-transfer-progress -Dappium.framework.version="$APPIUM_FRAMEWORK_VERSION" -Dappium.framework.repository.url="$CI_API_V4_URL/projects/$APPIUM_FRAMEWORK_PROJECT_ID/packages/maven" clean test-compile
   artifacts:
     when: always
@@ -53,7 +59,7 @@ macmini-appium-e2e:
       EOF
   script:
     - test -n "$APPIUM_FRAMEWORK_PROJECT_ID"
-    - APPIUM_FRAMEWORK_VERSION="${APPIUM_FRAMEWORK_VERSION:-3.0.1-SNAPSHOT}"
+    - APPIUM_FRAMEWORK_VERSION="${APPIUM_FRAMEWORK_VERSION:-3.2.0}"
     - ./mvnw --batch-mode --no-transfer-progress -Dappium.framework.version="$APPIUM_FRAMEWORK_VERSION" -Dappium.framework.repository.url="$CI_API_V4_URL/projects/$APPIUM_FRAMEWORK_PROJECT_ID/packages/maven" clean verify
   after_script:
     - export PATH="/opt/homebrew/bin:$PATH"
