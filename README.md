@@ -36,7 +36,7 @@ Dependency của consumer:
     <dependency>
         <groupId>vn.ots.qc.mobile</groupId>
         <artifactId>framework-testng</artifactId>
-        <version>3.1.0</version>
+        <version>3.1.1</version>
         <scope>test</scope>
     </dependency>
     <!-- hoặc framework-cucumber-testng cho BDD -->
